@@ -11,8 +11,7 @@ const OrderCard = React.memo(({ index, style, data }) => {
   const [isAnimatingOut, setIsAnimatingOut] = useState(false);
   const [isSwiping, setIsSwiping] = useState(false);
   const swipeCardRef = React.useRef(null);
-  const clickStartTime = React.useRef(0);
-  const clickStartPos = React.useRef({ x: 0, y: 0 });
+  // Removed complex pointer tracking - using swipe detection instead
 
   if (!order) {
     return (
@@ -65,9 +64,9 @@ const OrderCard = React.memo(({ index, style, data }) => {
     // This will be set when significant movement is detected
   };
 
-  const handlePointerDown = (e) => {
-    clickStartTime.current = Date.now();
-    clickStartPos.current = { x: e.clientX || e.touches?.[0]?.clientX || 0, y: e.clientY || e.touches?.[0]?.clientY || 0 };
+  const handleSwipeMove = () => {
+    // This is called when actual movement is detected
+    setIsSwiping(true);
   };
 
   const handleSwipeEnd = () => {
@@ -163,6 +162,7 @@ const OrderCard = React.memo(({ index, style, data }) => {
           ref={swipeCardRef}
           onSwipeLeft={handleSwipeLeft}
           onSwipeStart={handleSwipeStart}
+          onSwipeMove={handleSwipeMove}
           onSwipeEnd={handleSwipeEnd}
           threshold={0.5}
           className="swipe-card"
@@ -175,8 +175,6 @@ const OrderCard = React.memo(({ index, style, data }) => {
             aria-labelledby={`order-title-${order.id}`}
             aria-describedby={`order-details-${order.id}`}
             onClick={handleCardClick}
-            onMouseDown={handlePointerDown}
-            onTouchStart={handlePointerDown}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();

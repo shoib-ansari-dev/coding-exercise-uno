@@ -4,6 +4,7 @@ const SwipeableCard = React.forwardRef(({
   children,
   onSwipeLeft,
   onSwipeStart,
+  onSwipeMove,
   onSwipeEnd,
   threshold = 0.5,
   className = "",
@@ -102,8 +103,13 @@ const SwipeableCard = React.forwardRef(({
             // Only allow left swipe (negative values)
             const newDistance = Math.min(0, deltaX);
             setDragDistance(newDistance);
+
+            // Call swipe move callback when significant movement is detected
+            if (Math.abs(deltaX) > 10 && onSwipeMove) {
+                onSwipeMove();
+            }
         }
-    }, [isDragging, disabled, isAnimating]);
+    }, [isDragging, disabled, isAnimating, onSwipeMove]);
 
     const handleEnd = useCallback(() => {
         if (!isDragging || disabled) return;
