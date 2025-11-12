@@ -36,6 +36,9 @@ function AppContent() {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const { showSuccess, showError } = useToast();
 
+  // Enable global error handling
+  useGlobalErrorHandler();
+
   // Handle delete function with toast notifications
   const handleDelete = useCallback(async (id) => {
     try {
