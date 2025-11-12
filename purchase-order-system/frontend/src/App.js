@@ -10,9 +10,11 @@ import Modal from './components/Modal';
 import SearchBar from './components/SearchBar';
 import OrderDetailPanel from './components/OrderDetailPanel';
 import { ToastProvider, useToast } from './components/Toast';
+import ErrorBoundary, { AppErrorBoundary, AsyncErrorBoundary } from './components/ErrorBoundary';
 
-// Import custom hook
+// Import custom hooks
 import { usePaginatedOrders, API_URL } from './hooks/usePaginatedOrders';
+import { useGlobalErrorHandler, getErrorMessage, categorizeError } from './hooks/useErrorHandling';
 
 function AppContent() {
   const {
