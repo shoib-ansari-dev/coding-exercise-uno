@@ -9,6 +9,7 @@ const OrderCard = React.memo(({ index, style, data }) => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isAnimatingOut, setIsAnimatingOut] = useState(false);
+  const swipeCardRef = React.useRef(null);
 
   if (!order) {
     return (
@@ -76,6 +77,10 @@ const OrderCard = React.memo(({ index, style, data }) => {
       }, 300);
     } catch (error) {
       console.error('Error deleting order:', error);
+      // Reset the card on error
+      if (swipeCardRef.current) {
+        swipeCardRef.current.resetToPosition(0);
+      }
     } finally {
       setIsDeleting(false);
     }
@@ -83,6 +88,10 @@ const OrderCard = React.memo(({ index, style, data }) => {
 
   const handleDeleteCancel = () => {
     setShowDeleteModal(false);
+    // Reset the swipe card to its original position
+    if (swipeCardRef.current) {
+      swipeCardRef.current.resetToPosition(0);
+    }
   };
 
   // Button delete handler (for the delete button, not swipe)
@@ -105,6 +114,7 @@ const OrderCard = React.memo(({ index, style, data }) => {
     <>
       <div style={style} className="px-4 py-2">
         <SwipeableCard
+          ref={swipeCardRef}
           onSwipeLeft={handleSwipeLeft}
           threshold={0.5}
           className="swipe-card"
