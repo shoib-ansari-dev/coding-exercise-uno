@@ -333,12 +333,12 @@ const OrderDetailPanel = ({
                 >
                   Close
                 </button>
-                <button
-                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors duration-200 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                  aria-label="Edit this order"
-                >
-                  Edit Order
-                </button>
+                {/*<button*/}
+                {/*  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors duration-200 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"*/}
+                {/*  aria-label="Edit this order"*/}
+                {/*>*/}
+                {/*  Edit Order*/}
+                {/*</button>*/}
               </div>
             </div>
           </div>
