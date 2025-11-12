@@ -1,13 +1,13 @@
 import os
 
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import create_engine, Column, Integer, String, Float, Date
+from sqlalchemy import create_engine, Column, Integer, String, Float, Date, asc
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, Session
 from pydantic import BaseModel
 from datetime import date
-from typing import List
+from typing import List, Optional
 
 # Database setup
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@db:5432/purchase_orders")
@@ -21,12 +21,12 @@ class PurchaseOrder(Base):
     __tablename__ = "purchase_orders"
 
     id = Column(Integer, primary_key=True, index=True)
-    item_name = Column(String, nullable=False)
-    order_date = Column(Date, nullable=False)
-    delivery_date = Column(Date, nullable=False)
+    item_name = Column(String, nullable=False, index=True)
+    order_date = Column(Date, nullable=False, index=True)
+    delivery_date = Column(Date, nullable=False, index=True)
     quantity = Column(Integer, nullable=False)
     unit_price = Column(Float, nullable=False)
-    total_price = Column(Float, nullable=False)
+    total_price = Column(Float, nullable=False, index=True)
 
 # Pydantic models
 class PurchaseOrderBase(BaseModel):
@@ -45,6 +45,12 @@ class PurchaseOrderResponse(PurchaseOrderBase):
 
     class Config:
         from_attributes = True
+
+class PaginatedResponse(BaseModel):
+    data: List[PurchaseOrderResponse]
+    next_cursor: Optional[int] = None
+    has_next: bool = False
+    total_count: Optional[int] = None
 
 # Create tables
 Base.metadata.create_all(bind=engine)
@@ -74,8 +80,60 @@ def get_db():
 def read_root():
     return {"message": "Purchase Order API"}
 
-@app.get("/api/purchase-orders", response_model=List[PurchaseOrderResponse])
-def get_purchase_orders(db: Session = Depends(get_db)):
+@app.get("/api/purchase-orders", response_model=PaginatedResponse)
+def get_purchase_orders(
+    cursor: Optional[int] = Query(None, description="Cursor for pagination"),
+    limit: int = Query(50, ge=1, le=1000, description="Number of items per page"),
+    include_total: bool = Query(False, description="Include total count (slower)"),
+    db: Session = Depends(get_db)
+):
+    """
+    Get purchase orders with cursor-based pagination for high performance.
+
+    Args:
+        cursor: ID of the last item from the previous page (optional for first page)
+        limit: Maximum number of items to return (1-1000, default 50)
+        include_total: Whether to include total count (impacts performance)
+
+    Returns:
+        PaginatedResponse with data, next_cursor, and has_next
+    """
+    query = db.query(PurchaseOrder)
+
+    # Apply cursor-based filtering if cursor is provided
+    if cursor is not None:
+        query = query.filter(PurchaseOrder.id > cursor)
+
+    # Order by ID for consistent pagination
+    query = query.order_by(asc(PurchaseOrder.id))
+
+    # Fetch limit + 1 to determine if there are more pages
+    orders = query.limit(limit + 1).all()
+
+    # Determine pagination info
+    has_next = len(orders) > limit
+    if has_next:
+        orders = orders[:-1]  # Remove the extra item
+        next_cursor = orders[-1].id if orders else None
+    else:
+        next_cursor = None
+
+    # Get total count if requested (expensive operation)
+    total_count = None
+    if include_total:
+        total_count = db.query(PurchaseOrder).count()
+
+    return PaginatedResponse(
+        data=[PurchaseOrderResponse.model_validate(order) for order in orders],
+        next_cursor=next_cursor,
+        has_next=has_next,
+        total_count=total_count
+    )
+
+# Keep the old endpoint for backward compatibility
+@app.get("/api/purchase-orders/all", response_model=List[PurchaseOrderResponse])
+def get_all_purchase_orders(db: Session = Depends(get_db)):
+    """Legacy endpoint - returns all orders (not recommended for large datasets)"""
     orders = db.query(PurchaseOrder).all()
     return orders
 
