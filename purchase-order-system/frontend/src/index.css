@@ -218,3 +218,40 @@ body {
   }
 }
 
+/* Card focus styles */
+[role="article"]:focus {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15), 0 0 0 2px #3b82f6;
+}
+
+/* Focus within cards */
+[role="article"]:focus-within {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1), 0 0 0 1px #3b82f6;
+}
+
+/* Ensure focus is visible for keyboard users */
+.focus-visible:focus,
+button:focus-visible,
+input:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+/* Custom focus styles for different elements */
+button:focus-visible {
+  outline-color: #1d4ed8;
+}
+
+input:focus-visible {
+  outline-color: #2563eb;
+  outline-offset: 0;
+}
+
+/* Ensure delete buttons have proper focus in cards */
+[role="article"] button:focus {
+  outline: 2px solid #dc2626;
+  outline-offset: 2px;
+  background-color: rgba(239, 68, 68, 0.1);
+}
+

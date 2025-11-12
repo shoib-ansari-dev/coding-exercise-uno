@@ -20,6 +20,69 @@ const VirtualizedOrderList = ({
   // Refs for preventing multiple API calls
   const isLoadingMoreRef = React.useRef(false);
   const lastLoadTimeRef = React.useRef(0);
+  const listRef = React.useRef(null);
+
+  // Keyboard navigation for the list
+  React.useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (!listRef.current) return;
+
+      // Only handle arrow keys when focus is within the list
+      const focusedElement = document.activeElement;
+      const isWithinList = listRef.current.contains(focusedElement);
+
+      if (!isWithinList) return;
+
+      switch (e.key) {
+        case 'ArrowDown':
+          e.preventDefault();
+          navigateToNextCard(focusedElement);
+          break;
+        case 'ArrowUp':
+          e.preventDefault();
+          navigateToPrevCard(focusedElement);
+          break;
+        case 'Home':
+          e.preventDefault();
+          navigateToFirstCard();
+          break;
+        case 'End':
+          e.preventDefault();
+          navigateToLastCard();
+          break;
+        default:
+          break;
+      }
+    };
+
+    const navigateToNextCard = (currentElement) => {
+      const cards = listRef.current.querySelectorAll('[role="article"]');
+      const currentIndex = Array.from(cards).indexOf(currentElement.closest('[role="article"]'));
+      const nextIndex = Math.min(currentIndex + 1, cards.length - 1);
+      cards[nextIndex]?.focus();
+    };
+
+    const navigateToPrevCard = (currentElement) => {
+      const cards = listRef.current.querySelectorAll('[role="article"]');
+      const currentIndex = Array.from(cards).indexOf(currentElement.closest('[role="article"]'));
+      const prevIndex = Math.max(currentIndex - 1, 0);
+      cards[prevIndex]?.focus();
+    };
+
+    const navigateToFirstCard = () => {
+      const firstCard = listRef.current.querySelector('[role="article"]');
+      firstCard?.focus();
+    };
+
+    const navigateToLastCard = () => {
+      const cards = listRef.current.querySelectorAll('[role="article"]');
+      const lastCard = cards[cards.length - 1];
+      lastCard?.focus();
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   // Intersection observer for infinite scroll with proper throttling
   const { ref: loadingRef, inView } = useInView({
@@ -140,16 +203,29 @@ const VirtualizedOrderList = ({
   return (
     <div className="bg-gray-50 rounded-lg">
       {/* Virtualized List for Performance */}
-      <List
-        height={600} // Fixed height for virtualization
-        itemCount={orders.length}
-        itemSize={160} // Height of each card + padding
-        itemData={listData}
-        width="100%"
-        className="scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100"
+      <div
+        ref={listRef}
+        role="list"
+        aria-label={`Purchase orders list ${searchTerm ? `filtered by ${searchTerm}` : ''}`}
+        aria-live="polite"
+        aria-busy={loading}
       >
-        {OrderCard}
-      </List>
+        <List
+          height={600} // Fixed height for virtualization
+          itemCount={orders.length}
+          itemSize={160} // Height of each card + padding
+          itemData={listData}
+          width="100%"
+          className="scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100"
+        >
+          {OrderCard}
+        </List>
+
+        {/* Screen reader instructions */}
+        <div className="sr-only" aria-live="polite">
+          Use arrow keys to navigate between orders. Press Enter or Space to interact with an order. Press Delete or Backspace to delete an order.
+        </div>
+      </div>
 
       {/* Loading indicator for infinite scroll */}
       {hasNext && !loadingDisabled && orders.length < MAX_LOADED_ITEMS && (

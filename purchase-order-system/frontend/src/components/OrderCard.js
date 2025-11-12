@@ -120,28 +120,68 @@ const OrderCard = React.memo(({ index, style, data }) => {
           className="swipe-card"
           disabled={isDeleting}
         >
-          <div className="bg-white rounded-lg shadow hover:shadow-md transition-shadow duration-200 p-4 border border-gray-100">
+          <div
+            className="bg-white rounded-lg shadow hover:shadow-md focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-200 p-4 border border-gray-100 cursor-pointer"
+            tabIndex={0}
+            role="article"
+            aria-labelledby={`order-title-${order.id}`}
+            aria-describedby={`order-details-${order.id}`}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                // Focus the delete button when Enter/Space is pressed on the card
+                e.currentTarget.querySelector('button')?.focus();
+              } else if (e.key === 'Delete' || e.key === 'Backspace') {
+                e.preventDefault();
+                handleButtonDelete(e);
+              }
+            }}
+          >
         <div className="flex items-start justify-between mb-3">
           <div className="flex-1">
-            <h3 className="text-lg font-semibold text-gray-900 mb-1">{order.item_name}</h3>
-            <div className="flex items-center gap-4 text-sm text-gray-600 mb-2">
-              <span>{order.quantity} units × {formatCurrency(order.unit_price)}</span>
-              <span className="font-semibold text-gray-900">{formatCurrency(order.total_price)}</span>
+            <h3
+              id={`order-title-${order.id}`}
+              className="text-lg font-semibold text-gray-900 mb-1"
+            >
+              {order.item_name}
+            </h3>
+            <div
+              id={`order-details-${order.id}`}
+              className="flex items-center gap-4 text-sm text-gray-600 mb-2"
+            >
+              <span aria-label={`${order.quantity} units at ${formatCurrency(order.unit_price)} each`}>
+                {order.quantity} units × {formatCurrency(order.unit_price)}
+              </span>
+              <span
+                className="font-semibold text-gray-900"
+                aria-label={`Total price: ${formatCurrency(order.total_price)}`}
+              >
+                {formatCurrency(order.total_price)}
+              </span>
             </div>
           </div>
-          <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(order.order_date, order.delivery_date)}`}>
+          <span
+            className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(order.order_date, order.delivery_date)}`}
+            aria-label={`Status: ${getStatus(order.order_date, order.delivery_date)}`}
+          >
             {getStatus(order.order_date, order.delivery_date)}
           </span>
         </div>
 
         <div className="flex items-center justify-between">
           <div className="flex gap-4 text-sm text-gray-500">
-            <span>Ordered: {formatDate(order.order_date)}</span>
-            <span>Delivery: {formatDate(order.delivery_date)}</span>
+            <span aria-label={`Ordered on ${formatDate(order.order_date)}`}>
+              Ordered: {formatDate(order.order_date)}
+            </span>
+            <span aria-label={`Delivery on ${formatDate(order.delivery_date)}`}>
+              Delivery: {formatDate(order.delivery_date)}
+            </span>
           </div>
           <button
             onClick={handleButtonDelete}
-            className="text-red-600 hover:text-red-800 transition-colors duration-200 text-sm font-medium"
+            className="text-red-600 hover:text-red-800 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition-colors duration-200 text-sm font-medium px-2 py-1 rounded"
+            aria-label={`Delete order for ${order.item_name}`}
+            title="Delete this order"
           >
             Delete
           </button>

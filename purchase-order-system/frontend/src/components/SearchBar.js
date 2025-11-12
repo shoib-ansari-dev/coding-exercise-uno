@@ -46,6 +46,9 @@ const SearchBar = ({ onSearch, placeholder = "Search orders...", className = "" 
           onChange={(e) => setSearchTerm(e.target.value)}
           className="block w-full pl-10 pr-10 py-3 border border-gray-300 rounded-lg leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
           placeholder={placeholder}
+          aria-label="Search purchase orders"
+          role="searchbox"
+          aria-describedby="search-instructions"
         />
         {searchTerm && (
           <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
@@ -68,7 +71,7 @@ const SearchBar = ({ onSearch, placeholder = "Search orders...", className = "" 
       </div>
 
       {/* Search suggestions/hints */}
-      <div className="mt-1 text-xs text-gray-500">
+      <div id="search-instructions" className="mt-1 text-xs text-gray-500">
         Search by item name, order date, or delivery date
       </div>
     </div>
