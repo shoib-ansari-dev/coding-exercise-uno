@@ -6,6 +6,7 @@ import Header from './components/Header';
 import ErrorMessage from './components/ErrorMessage';
 import CreateOrderForm from './components/CreateOrderForm';
 import VirtualizedOrderList from './components/VirtualizedOrderList';
+import Modal from './components/Modal';
 
 // Import custom hook
 import { usePaginatedOrders, API_URL } from './hooks/usePaginatedOrders';
@@ -23,7 +24,7 @@ function App() {
     forceLoadMore
   } = usePaginatedOrders();
 
-  const [showForm, setShowForm] = useState(false);
+  const [showModal, setShowModal] = useState(false);
 
   // Handle delete function with useCallback for stable reference
   const handleDelete = useCallback(async (id) => {
@@ -38,8 +39,12 @@ function App() {
   }, [refetch]);
 
   const handleOrderCreated = () => {
-    setShowForm(false);
+    setShowModal(false);
     refetch(); // Refetch to update the list
+  };
+
+  const handleCloseModal = () => {
+    setShowModal(false);
   };
 
   return (
@@ -51,19 +56,15 @@ function App() {
 
         <div className="mb-6">
           <button
-            onClick={() => setShowForm(!showForm)}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors duration-200"
+            onClick={() => setShowModal(true)}
+            className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg transition-colors duration-200 font-medium shadow-lg hover:shadow-xl flex items-center gap-2"
           >
-            {showForm ? 'Cancel' : 'New Purchase Order'}
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+            </svg>
+            New Purchase Order
           </button>
         </div>
-
-        {showForm && (
-          <CreateOrderForm
-            onOrderCreated={handleOrderCreated}
-            onCancel={() => setShowForm(false)}
-          />
-        )}
 
         <VirtualizedOrderList
           orders={orders}
@@ -75,6 +76,17 @@ function App() {
           loadMore={loadMore}
           onDelete={handleDelete}
         />
+
+        <Modal
+          isOpen={showModal}
+          onClose={handleCloseModal}
+          title="Create New Purchase Order"
+        >
+          <CreateOrderForm
+            onOrderCreated={handleOrderCreated}
+            onCancel={handleCloseModal}
+          />
+        </Modal>
       </div>
     </div>
   );
