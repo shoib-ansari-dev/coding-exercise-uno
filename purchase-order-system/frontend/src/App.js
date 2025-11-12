@@ -8,11 +8,12 @@ import CreateOrderForm from './components/CreateOrderForm';
 import VirtualizedOrderList from './components/VirtualizedOrderList';
 import Modal from './components/Modal';
 import SearchBar from './components/SearchBar';
+import { ToastProvider, useToast } from './components/Toast';
 
 // Import custom hook
 import { usePaginatedOrders, API_URL } from './hooks/usePaginatedOrders';
 
-function App() {
+function AppContent() {
   const {
     orders,
     loading,
@@ -28,21 +29,24 @@ function App() {
   } = usePaginatedOrders();
 
   const [showModal, setShowModal] = useState(false);
+  const { showSuccess, showError } = useToast();
 
-  // Handle delete function with useCallback for stable reference
+  // Handle delete function with toast notifications
   const handleDelete = useCallback(async (id) => {
-    if (window.confirm('Are you sure you want to delete this purchase order?')) {
-      try {
-        await axios.delete(`${API_URL}/api/purchase-orders/${id}`);
-        refetch(); // Refetch to update the list
-      } catch (err) {
-        console.error('Delete error:', err);
-      }
+    try {
+      await axios.delete(`${API_URL}/api/purchase-orders/${id}`);
+      showSuccess('Order deleted successfully');
+      refetch(); // Refetch to update the list
+    } catch (err) {
+      console.error('Delete error:', err);
+      showError('Failed to delete order. Please try again.');
+      throw err; // Re-throw so the modal can handle the error state
     }
-  }, [refetch]);
+  }, [refetch, showSuccess, showError]);
 
   const handleOrderCreated = () => {
     setShowModal(false);
+    showSuccess('Order created successfully');
     refetch(); // Refetch to update the list
   };
 
@@ -118,6 +122,15 @@ function App() {
         </Modal>
       </div>
     </div>
+  );
+}
+
+// Main App component with Toast Provider
+function App() {
+  return (
+    <ToastProvider>
+      <AppContent />
+    </ToastProvider>
   );
 }
 

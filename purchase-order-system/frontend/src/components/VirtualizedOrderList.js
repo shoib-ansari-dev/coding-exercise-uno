@@ -86,11 +86,19 @@ const VirtualizedOrderList = ({
     }
   }, [inView, throttledLoadMore]);
 
+  // Handle swipe delete animation callback
+  const handleSwipeDelete = React.useCallback((orderId) => {
+    // This is called after the swipe animation completes
+    // The actual deletion is handled by onDelete, this is just for UI cleanup
+    console.log('Swipe delete animation completed for order:', orderId);
+  }, []);
+
   // Memoized data for virtualized list
   const listData = React.useMemo(() => ({
     orders,
-    onDelete
-  }), [orders, onDelete]);
+    onDelete,
+    onSwipeDelete: handleSwipeDelete
+  }), [orders, onDelete, handleSwipeDelete]);
 
   if (loading && orders.length === 0) {
     return (

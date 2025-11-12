@@ -1,8 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
+import SwipeableCard from './SwipeableCard';
+import DeleteConfirmationModal from './DeleteConfirmationModal';
 
 const OrderCard = React.memo(({ index, style, data }) => {
-  const { orders, onDelete } = data;
+  const { orders, onDelete, onSwipeDelete } = data;
   const order = orders[index];
+
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isAnimatingOut, setIsAnimatingOut] = useState(false);
 
   if (!order) {
     return (
@@ -50,9 +56,61 @@ const OrderCard = React.memo(({ index, style, data }) => {
     return 'In Transit';
   };
 
+  const handleSwipeLeft = () => {
+    setShowDeleteModal(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    setIsDeleting(true);
+    try {
+      await onDelete(order.id);
+      setShowDeleteModal(false);
+      setIsAnimatingOut(true);
+
+      // Animate card out
+      setTimeout(() => {
+        // Card will be removed from the list by the parent component
+        if (onSwipeDelete) {
+          onSwipeDelete(order.id);
+        }
+      }, 300);
+    } catch (error) {
+      console.error('Error deleting order:', error);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleDeleteCancel = () => {
+    setShowDeleteModal(false);
+  };
+
+  // Button delete handler (for the delete button, not swipe)
+  const handleButtonDelete = (e) => {
+    e.stopPropagation();
+    setShowDeleteModal(true);
+  };
+
+  if (isAnimatingOut) {
+    return (
+      <div style={style} className="px-4 py-2">
+        <div className="animate-cardCollapse">
+          {/* Empty div for collapse animation */}
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div style={style} className="px-4 py-2">
-      <div className="bg-white rounded-lg shadow hover:shadow-md transition-shadow duration-200 p-4 border border-gray-100">
+    <>
+      <div style={style} className="px-4 py-2">
+        <SwipeableCard
+          onSwipeLeft={handleSwipeLeft}
+          threshold={0.5}
+          className="swipe-card"
+          disabled={isDeleting}
+        >
+          <div className="bg-white rounded-lg shadow hover:shadow-md transition-shadow duration-200 p-4 border border-gray-100">
         <div className="flex items-start justify-between mb-3">
           <div className="flex-1">
             <h3 className="text-lg font-semibold text-gray-900 mb-1">{order.item_name}</h3>
@@ -72,14 +130,25 @@ const OrderCard = React.memo(({ index, style, data }) => {
             <span>Delivery: {formatDate(order.delivery_date)}</span>
           </div>
           <button
-            onClick={() => onDelete(order.id)}
+            onClick={handleButtonDelete}
             className="text-red-600 hover:text-red-800 transition-colors duration-200 text-sm font-medium"
           >
             Delete
           </button>
         </div>
+          </div>
+        </SwipeableCard>
       </div>
-    </div>
+
+      {/* Delete Confirmation Modal */}
+      <DeleteConfirmationModal
+        isOpen={showDeleteModal}
+        onClose={handleDeleteCancel}
+        onConfirm={handleDeleteConfirm}
+        order={order}
+        isDeleting={isDeleting}
+      />
+    </>
   );
 });
 
