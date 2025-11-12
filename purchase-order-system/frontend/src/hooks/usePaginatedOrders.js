@@ -11,7 +11,7 @@ export const usePaginatedOrders = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [hasNext, setHasNext] = useState(true);
+  const [hasNext, setHasNext] = useState(false); // Start as false, will be set by API response
   const [nextCursor, setNextCursor] = useState(null);
   const [totalCount, setTotalCount] = useState(null);
   const [loadingDisabled, setLoadingDisabled] = useState(false); // Prevent excessive loading
@@ -21,9 +21,7 @@ export const usePaginatedOrders = () => {
   const cacheRef = useRef(new Map()); // Cache for fetched pages
   const isInitialLoadRef = useRef(true);
   const isLoadingRef = useRef(false); // Prevent concurrent requests
-  const abortControllerRef = useRef(null); // Cancel previous requests
   const searchTimeoutRef = useRef(null); // Debounce search
-  const requestQueueRef = useRef([]); // Queue for pending requests
   const lastRequestTimeRef = useRef(0); // Track last request time
 
   const fetchOrders = useCallback(async (cursor = null, isInitialLoad = false, search = '') => {
@@ -153,10 +151,19 @@ export const usePaginatedOrders = () => {
         console.log('✅ Ready for next request');
       }, 100);
     }
-  }, []);
+  }, [searchTerm]);
 
   const loadMore = useCallback(() => {
-    console.log('🔄 loadMore called - checking conditions...');
+    console.log('🔄 loadMore called - checking conditions...', {
+      hasNext,
+      nextCursor,
+      loading,
+      isLoadingRef: isLoadingRef.current,
+      loadingDisabled,
+      ordersLength: orders.length,
+      maxItems: MAX_LOADED_ITEMS,
+      searchTerm
+    });
 
     // CRITICAL: Multiple safety checks to prevent duplicate network calls
     if (isLoadingRef.current) {
@@ -170,7 +177,7 @@ export const usePaginatedOrders = () => {
     }
 
     if (!hasNext) {
-      console.log('❌ Load more rejected: no more data available');
+      console.log('❌ Load more rejected: no more data available (hasNext is false)');
       return;
     }
 
@@ -179,19 +186,14 @@ export const usePaginatedOrders = () => {
       return;
     }
 
-    if (loadingDisabled) {
+    if (loadingDisabled && orders.length >= MAX_LOADED_ITEMS) {
       console.log('❌ Load more rejected: loading disabled due to performance limits');
-      return;
-    }
-
-    if (orders.length >= MAX_LOADED_ITEMS) {
-      console.log('❌ Load more rejected: maximum loaded items reached');
       return;
     }
 
     console.log('✅ Load more approved - fetching more items with cursor:', nextCursor);
     fetchOrders(nextCursor, false, searchTerm);
-  }, [loading, hasNext, nextCursor, loadingDisabled, orders.length, searchTerm, fetchOrders]);
+  }, [loading, hasNext, nextCursor, loadingDisabled, searchTerm, orders.length, fetchOrders]);
 
   const refetch = useCallback(() => {
     cacheRef.current.clear();

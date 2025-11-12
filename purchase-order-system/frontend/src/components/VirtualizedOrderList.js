@@ -2,6 +2,7 @@ import React from 'react';
 import { FixedSizeList as List } from 'react-window';
 import { useInView } from 'react-intersection-observer';
 import OrderCard from './OrderCard';
+import SafeOrderCard from './SafeOrderCard';
 import LoadingIndicator from './LoadingIndicator';
 import PerformanceLimitMessage from './PerformanceLimitMessage';
 import { MAX_LOADED_ITEMS } from '../hooks/usePaginatedOrders';
@@ -85,70 +86,151 @@ const VirtualizedOrderList = ({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Intersection observer for infinite scroll with proper throttling
-  const { ref: loadingRef, inView } = useInView({
+  // Intersection observer for infinite scroll trigger
+  const { ref: infiniteScrollTrigger, inView: triggerInView } = useInView({
     threshold: 0.1,
-    rootMargin: '200px', // Trigger earlier to improve UX
+    rootMargin: '100px', // Trigger 100px before reaching the bottom
     triggerOnce: false
   });
 
-  // Throttled load more function to prevent rapid API calls
-  const throttledLoadMore = React.useCallback(() => {
+  // Enhanced load more function with better conditions checking
+  const handleLoadMore = React.useCallback(() => {
     const now = Date.now();
     const timeSinceLastLoad = now - lastLoadTimeRef.current;
 
-    // Prevent calls within 300ms of each other (reduced from 500ms)
-    if (timeSinceLastLoad < 300 && lastLoadTimeRef.current > 0) {
-      console.log('⏱️ Throttling load more call - too soon:', timeSinceLastLoad + 'ms');
+    console.log('🔄 handleLoadMore called', {
+      hasNext,
+      loading,
+      loadingDisabled,
+      ordersLength: orders.length,
+      isLoadingMoreInProgress: isLoadingMoreRef.current,
+      timeSinceLastLoad
+    });
+
+    // Prevent rapid successive calls
+    if (timeSinceLastLoad < 500 && lastLoadTimeRef.current > 0) {
+      console.log('⏱️ Throttling - too soon:', timeSinceLastLoad + 'ms');
       return;
     }
 
-    // Prevent duplicate calls but with timeout safety
+    // Prevent duplicate calls
     if (isLoadingMoreRef.current) {
       console.log('⚠️ Load more already in progress');
       return;
     }
 
-    // Check all conditions before making API call
+    // Check if there's more data to load
     if (!hasNext) {
       console.log('❌ No more data available');
       return;
     }
 
+    // Don't load if already loading
     if (loading) {
       console.log('❌ Still loading previous request');
       return;
     }
 
-    if (loadingDisabled) {
-      console.log('❌ Loading disabled');
+    // Check performance limits
+    if (loadingDisabled && orders.length >= MAX_LOADED_ITEMS) {
+      console.log('❌ Performance limit reached');
       return;
     }
 
-    if (orders.length >= MAX_LOADED_ITEMS) {
-      console.log('❌ Max items reached');
+    console.log('✅ Triggering load more - all conditions met');
+    isLoadingMoreRef.current = true;
+    lastLoadTimeRef.current = now;
+
+    // Call the loadMore function
+    loadMore();
+
+    // Reset loading flag after a delay
+    setTimeout(() => {
+      isLoadingMoreRef.current = false;
+      console.log('🔓 Load more flag reset');
+    }, 1000);
+  }, [hasNext, loading, loadingDisabled, orders.length, loadMore]);
+
+  // Enhanced load more with throttling that matches the hook
+  const handleEnhancedLoadMore = React.useCallback(() => {
+    const now = Date.now();
+    const timeSinceLastLoad = now - lastLoadTimeRef.current;
+
+    // Prevent rapid calls
+    if (timeSinceLastLoad < 500 && lastLoadTimeRef.current > 0) {
+      console.log('⏱️ UI Throttling load more - too soon:', timeSinceLastLoad + 'ms');
       return;
     }
 
-    console.log('✅ Triggering load more from scroll - conditions met');
+    if (isLoadingMoreRef.current) {
+      console.log('⚠️ UI Load more already in progress');
+      return;
+    }
+
+    if (!hasNext || loading || (loadingDisabled && orders.length >= MAX_LOADED_ITEMS)) {
+      return;
+    }
+
+    console.log('✅ UI Triggering load more');
     isLoadingMoreRef.current = true;
     lastLoadTimeRef.current = now;
 
     loadMore();
 
-    // Reset flag after loading completes (reduced timeout and add safety)
     setTimeout(() => {
       isLoadingMoreRef.current = false;
-      console.log('🔓 Load more flag reset');
-    }, 500);
+    }, 1000);
   }, [hasNext, loading, loadingDisabled, orders.length, loadMore]);
 
-  // Load more when loading indicator comes into view - with proper throttling
+  // Trigger load more when the trigger element comes into view
   React.useEffect(() => {
-    if (inView) {
-      throttledLoadMore();
+    if (triggerInView && hasNext && !loading && !isLoadingMoreRef.current) {
+      console.log('🎯 Infinite scroll trigger activated');
+      handleEnhancedLoadMore();
     }
-  }, [inView, throttledLoadMore]);
+  }, [triggerInView, hasNext, loading, handleEnhancedLoadMore]);
+
+  // Add multiple scroll detection methods as backup
+  React.useEffect(() => {
+    const handleWindowScroll = () => {
+      const windowHeight = window.innerHeight;
+      const documentHeight = document.documentElement.scrollHeight;
+      const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+      const isNearBottom = scrollTop + windowHeight >= documentHeight - 300;
+
+      if (isNearBottom && hasNext && !loading && !isLoadingMoreRef.current) {
+        console.log('🌐 Window scroll infinite scroll triggered');
+        handleEnhancedLoadMore();
+      }
+    };
+
+    const handleListScroll = () => {
+      if (!listRef.current) return;
+
+      const listElement = listRef.current.querySelector('[role="list"]') || listRef.current;
+      const { scrollTop, scrollHeight, clientHeight } = listElement;
+      const isNearBottom = scrollTop + clientHeight >= scrollHeight - 200;
+
+      if (isNearBottom && hasNext && !loading && !isLoadingMoreRef.current) {
+        console.log('📜 List scroll infinite scroll triggered');
+        handleEnhancedLoadMore();
+      }
+    };
+
+    // Add both window and list scroll listeners
+    window.addEventListener('scroll', handleWindowScroll);
+    const listElement = listRef.current;
+    if (listElement) {
+      listElement.addEventListener('scroll', handleListScroll);
+    }
+
+    return () => {
+      window.removeEventListener('scroll', handleWindowScroll);
+      if (listElement) {
+        listElement.removeEventListener('scroll', handleListScroll);
+      }
+    };
+  }, [hasNext, loading, handleEnhancedLoadMore]);
 
   // Handle swipe delete animation callback
   const handleSwipeDelete = React.useCallback((orderId) => {
@@ -220,7 +302,7 @@ const VirtualizedOrderList = ({
           width="100%"
           className="scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100"
         >
-          {OrderCard}
+          {SafeOrderCard}
         </List>
 
         {/* Screen reader instructions */}
@@ -229,10 +311,34 @@ const VirtualizedOrderList = ({
         </div>
       </div>
 
-      {/* Loading indicator for infinite scroll */}
+      {/* Infinite scroll trigger and manual load more - positioned at the bottom */}
       {hasNext && !loadingDisabled && orders.length < MAX_LOADED_ITEMS && (
-        <div ref={loadingRef}>
-          <LoadingIndicator inView={inView} />
+        <div ref={infiniteScrollTrigger} className="py-4">
+          {loading ? (
+            <div className="text-center">
+              <div className="inline-flex items-center px-4 py-2 font-semibold leading-6 text-sm shadow rounded-md text-blue-500 bg-white">
+                <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Loading more orders...
+              </div>
+            </div>
+          ) : (
+            <div className="text-center py-4">
+              <div className="text-gray-400 text-sm mb-2">Scroll down to load more orders</div>
+              <button
+                onClick={() => {
+                  console.log('🔘 Manual load more button clicked');
+                  loadMore();
+                }}
+                disabled={loading}
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white text-sm rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              >
+                Load More Orders
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -247,9 +353,14 @@ const VirtualizedOrderList = ({
       )}
 
       {/* True end of data */}
-      {!hasNext && !loadingDisabled && orders.length > 0 && (
+      {!hasNext && orders.length > 0 && (
         <div className="text-center py-8 text-gray-500">
-          <p>You've reached the end of the list!</p>
+          <div className="inline-flex items-center">
+            <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+            </svg>
+            <p>You've reached the end of the list!</p>
+          </div>
           {totalCount && (
             <p className="text-sm mt-1">Showing all {orders.length.toLocaleString()} of {totalCount.toLocaleString()} orders</p>
           )}
