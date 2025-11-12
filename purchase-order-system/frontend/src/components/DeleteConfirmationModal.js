@@ -30,6 +30,12 @@ const DeleteConfirmationModal = ({
     }
   };
 
+  const handleClose = () => {
+    if (!isDeleting) {
+      onClose();
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fadeIn"
@@ -42,7 +48,7 @@ const DeleteConfirmationModal = ({
             <h2 className="text-xl font-semibold text-gray-900">Delete Order</h2>
             {!isDeleting && (
               <button
-                onClick={onClose}
+                onClick={handleClose}
                 className="text-gray-400 hover:text-gray-600 transition-colors p-1"
               >
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -97,7 +103,7 @@ const DeleteConfirmationModal = ({
         {/* Actions */}
         <div className="px-6 py-4 border-t border-gray-100 flex gap-3">
           <button
-            onClick={onClose}
+            onClick={handleClose}
             disabled={isDeleting}
             className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
           >
