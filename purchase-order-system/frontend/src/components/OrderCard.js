@@ -3,13 +3,16 @@ import SwipeableCard from './SwipeableCard';
 import DeleteConfirmationModal from './DeleteConfirmationModal';
 
 const OrderCard = React.memo(({ index, style, data }) => {
-  const { orders, onDelete, onSwipeDelete } = data;
+  const { orders, onDelete, onSwipeDelete, onCardClick } = data;
   const order = orders[index];
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isAnimatingOut, setIsAnimatingOut] = useState(false);
+  const [isSwiping, setIsSwiping] = useState(false);
   const swipeCardRef = React.useRef(null);
+  const clickStartTime = React.useRef(0);
+  const clickStartPos = React.useRef({ x: 0, y: 0 });
 
   if (!order) {
     return (
@@ -57,6 +60,23 @@ const OrderCard = React.memo(({ index, style, data }) => {
     return 'In Transit';
   };
 
+  const handleSwipeStart = () => {
+    // Don't immediately set swiping - wait for actual movement
+    // This will be set when significant movement is detected
+  };
+
+  const handlePointerDown = (e) => {
+    clickStartTime.current = Date.now();
+    clickStartPos.current = { x: e.clientX || e.touches?.[0]?.clientX || 0, y: e.clientY || e.touches?.[0]?.clientY || 0 };
+  };
+
+  const handleSwipeEnd = () => {
+    // Add a delay to prevent immediate click after swipe
+    setTimeout(() => {
+      setIsSwiping(false);
+    }, 200);
+  };
+
   const handleSwipeLeft = () => {
     setShowDeleteModal(true);
   };
@@ -100,6 +120,32 @@ const OrderCard = React.memo(({ index, style, data }) => {
     setShowDeleteModal(true);
   };
 
+  // Card click handler to open detail panel
+  const handleCardClick = (e) => {
+    // Don't trigger if clicking on the delete button
+    if (e.target.closest('button')) {
+      return;
+    }
+
+    // Don't trigger if the card is currently being swiped
+    if (isSwiping) {
+      return;
+    }
+
+    // For keyboard events, always allow
+    if (e.type === 'keydown' || !e.clientX) {
+      if (onCardClick) {
+        onCardClick(order);
+      }
+      return;
+    }
+
+    // For mouse/touch clicks, allow them unless it was clearly a swipe
+    if (onCardClick) {
+      onCardClick(order);
+    }
+  };
+
   if (isAnimatingOut) {
     return (
       <div style={style} className="px-4 py-2">
@@ -116,6 +162,8 @@ const OrderCard = React.memo(({ index, style, data }) => {
         <SwipeableCard
           ref={swipeCardRef}
           onSwipeLeft={handleSwipeLeft}
+          onSwipeStart={handleSwipeStart}
+          onSwipeEnd={handleSwipeEnd}
           threshold={0.5}
           className="swipe-card"
           disabled={isDeleting}
@@ -126,16 +174,23 @@ const OrderCard = React.memo(({ index, style, data }) => {
             role="article"
             aria-labelledby={`order-title-${order.id}`}
             aria-describedby={`order-details-${order.id}`}
+            onClick={handleCardClick}
+            onMouseDown={handlePointerDown}
+            onTouchStart={handlePointerDown}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                // Focus the delete button when Enter/Space is pressed on the card
-                e.currentTarget.querySelector('button')?.focus();
+                handleCardClick(e);
               } else if (e.key === 'Delete' || e.key === 'Backspace') {
                 e.preventDefault();
                 handleButtonDelete(e);
+              } else if (e.key === 'Tab' && !e.shiftKey) {
+                // Tab should move to the delete button
+                e.preventDefault();
+                e.currentTarget.querySelector('button')?.focus();
               }
             }}
+            title="Click to view order details"
           >
         <div className="flex items-start justify-between mb-3">
           <div className="flex-1">

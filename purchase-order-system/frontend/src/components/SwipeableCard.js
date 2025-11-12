@@ -1,12 +1,14 @@
 import React, {useState, useRef, useCallback} from 'react';
 
 const SwipeableCard = React.forwardRef(({
-                                            children,
-                                            onSwipeLeft,
-                                            threshold = 0.5,
-                                            className = "",
-                                            disabled = false
-                                        }, ref) => {
+  children,
+  onSwipeLeft,
+  onSwipeStart,
+  onSwipeEnd,
+  threshold = 0.5,
+  className = "",
+  disabled = false
+}, ref) => {
     const [isDragging, setIsDragging] = useState(false);
     const [dragDistance, setDragDistance] = useState(0);
     const [isAnimating, setIsAnimating] = useState(false);
@@ -69,7 +71,12 @@ const SwipeableCard = React.forwardRef(({
         startPosRef.current = {x: clientX, y: clientY};
         currentPosRef.current = {x: clientX, y: clientY};
         setIsDragging(true);
-    }, [disabled, isAnimating]);
+
+        // Call swipe start callback
+        if (onSwipeStart) {
+            onSwipeStart();
+        }
+    }, [disabled, isAnimating, onSwipeStart]);
 
     // Expose reset function through ref
     React.useImperativeHandle(ref, () => ({
@@ -107,6 +114,11 @@ const SwipeableCard = React.forwardRef(({
 
         setIsDragging(false);
 
+        // Call swipe end callback
+        if (onSwipeEnd) {
+            onSwipeEnd();
+        }
+
         if (shouldActivate) {
             // Animate out completely and trigger action
             animateToPosition(-cardWidth, () => {
@@ -116,7 +128,7 @@ const SwipeableCard = React.forwardRef(({
             // Snap back to original position
             animateToPosition(0);
         }
-    }, [isDragging, disabled, dragDistance, threshold, getCardWidth, animateToPosition, onSwipeLeft]);
+    }, [isDragging, disabled, dragDistance, threshold, getCardWidth, animateToPosition, onSwipeLeft, onSwipeEnd]);
 
     // Mouse events
     const handleMouseDown = useCallback((e) => {

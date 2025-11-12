@@ -114,6 +114,24 @@ body {
   }
 }
 
+@keyframes slideInFromRight {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideOutToRight {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
 .animate-fadeIn {
   animation: fadeIn 0.2s ease-out;
 }
@@ -132,6 +150,14 @@ body {
 
 .animate-cardCollapse {
   animation: cardCollapse 0.3s ease-in-out forwards;
+}
+
+.animate-slideInFromRight {
+  animation: slideInFromRight 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-slideOutToRight {
+  animation: slideOutToRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Swipe gesture styles */
@@ -253,5 +279,26 @@ input:focus-visible {
   outline: 2px solid #dc2626;
   outline-offset: 2px;
   background-color: rgba(239, 68, 68, 0.1);
+}
+
+/* Order detail panel styles */
+.order-detail-panel {
+  max-width: 500px;
+}
+
+@media (max-width: 640px) {
+  .order-detail-panel {
+    max-width: 100vw;
+  }
+}
+
+/* Smooth scrolling for panel content */
+.panel-content {
+  scroll-behavior: smooth;
+}
+
+/* Panel backdrop blur effect */
+.panel-backdrop {
+  backdrop-filter: blur(4px);
 }
 

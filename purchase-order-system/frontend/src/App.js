@@ -8,6 +8,7 @@ import CreateOrderForm from './components/CreateOrderForm';
 import VirtualizedOrderList from './components/VirtualizedOrderList';
 import Modal from './components/Modal';
 import SearchBar from './components/SearchBar';
+import OrderDetailPanel from './components/OrderDetailPanel';
 import { ToastProvider, useToast } from './components/Toast';
 
 // Import custom hook
@@ -29,6 +30,8 @@ function AppContent() {
   } = usePaginatedOrders();
 
   const [showModal, setShowModal] = useState(false);
+  const [showDetailPanel, setShowDetailPanel] = useState(false);
+  const [selectedOrder, setSelectedOrder] = useState(null);
   const { showSuccess, showError } = useToast();
 
   // Handle delete function with toast notifications
@@ -52,6 +55,16 @@ function AppContent() {
 
   const handleCloseModal = () => {
     setShowModal(false);
+  };
+
+  const handleCardClick = useCallback((order) => {
+    setSelectedOrder(order);
+    setShowDetailPanel(true);
+  }, []);
+
+  const handleCloseDetailPanel = () => {
+    setShowDetailPanel(false);
+    setSelectedOrder(null);
   };
 
   return (
@@ -118,6 +131,7 @@ function AppContent() {
             forceLoadMore={forceLoadMore}
             loadMore={loadMore}
             onDelete={handleDelete}
+            onCardClick={handleCardClick}
             searchTerm={searchTerm}
           />
         </main>
@@ -132,6 +146,12 @@ function AppContent() {
             onCancel={handleCloseModal}
           />
         </Modal>
+
+        <OrderDetailPanel
+          isOpen={showDetailPanel}
+          onClose={handleCloseDetailPanel}
+          order={selectedOrder}
+        />
       </div>
     </div>
   );

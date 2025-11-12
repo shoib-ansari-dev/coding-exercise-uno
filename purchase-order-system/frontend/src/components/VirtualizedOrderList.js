@@ -15,6 +15,7 @@ const VirtualizedOrderList = ({
   forceLoadMore,
   loadMore,
   onDelete,
+  onCardClick,
   searchTerm = ''
 }) => {
   // Refs for preventing multiple API calls
@@ -160,8 +161,9 @@ const VirtualizedOrderList = ({
   const listData = React.useMemo(() => ({
     orders,
     onDelete,
-    onSwipeDelete: handleSwipeDelete
-  }), [orders, onDelete, handleSwipeDelete]);
+    onSwipeDelete: handleSwipeDelete,
+    onCardClick
+  }), [orders, onDelete, handleSwipeDelete, onCardClick]);
 
   if (loading && orders.length === 0) {
     return (
