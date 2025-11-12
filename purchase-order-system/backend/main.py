@@ -85,6 +85,7 @@ def get_purchase_orders(
     cursor: Optional[int] = Query(None, description="Cursor for pagination"),
     limit: int = Query(50, ge=1, le=1000, description="Number of items per page"),
     include_total: bool = Query(False, description="Include total count (slower)"),
+    search: Optional[str] = Query(None, description="Search term for filtering orders"),
     db: Session = Depends(get_db)
 ):
     """
@@ -99,6 +100,13 @@ def get_purchase_orders(
         PaginatedResponse with data, next_cursor, and has_next
     """
     query = db.query(PurchaseOrder)
+
+    # Apply search filtering if search term is provided
+    if search:
+        search_term = f"%{search}%"
+        query = query.filter(
+            PurchaseOrder.item_name.ilike(search_term)
+        )
 
     # Apply cursor-based filtering if cursor is provided
     if cursor is not None:
@@ -121,7 +129,13 @@ def get_purchase_orders(
     # Get total count if requested (expensive operation)
     total_count = None
     if include_total:
-        total_count = db.query(PurchaseOrder).count()
+        count_query = db.query(PurchaseOrder)
+        if search:
+            search_term = f"%{search}%"
+            count_query = count_query.filter(
+                PurchaseOrder.item_name.ilike(search_term)
+            )
+        total_count = count_query.count()
 
     return PaginatedResponse(
         data=[PurchaseOrderResponse.model_validate(order) for order in orders],

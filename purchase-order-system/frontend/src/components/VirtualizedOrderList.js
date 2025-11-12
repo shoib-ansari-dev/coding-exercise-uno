@@ -14,7 +14,8 @@ const VirtualizedOrderList = ({
   totalCount,
   forceLoadMore,
   loadMore,
-  onDelete
+  onDelete,
+  searchTerm = ''
 }) => {
   // Intersection observer for infinite scroll
   const { ref: loadingRef, inView } = useInView({
@@ -47,7 +48,27 @@ const VirtualizedOrderList = ({
   if (orders.length === 0) {
     return (
       <div className="bg-white rounded-lg shadow p-12 text-center">
-        <p className="text-gray-500">No purchase orders found. Create one to get started.</p>
+        {searchTerm ? (
+          <div>
+            <svg className="mx-auto h-12 w-12 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <p className="text-gray-500 text-lg font-medium mb-2">No orders found</p>
+            <p className="text-gray-400 text-sm">
+              No purchase orders match your search for "{searchTerm}".
+              <br />
+              Try adjusting your search terms or browse all orders.
+            </p>
+          </div>
+        ) : (
+          <div>
+            <svg className="mx-auto h-12 w-12 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+            </svg>
+            <p className="text-gray-500 text-lg font-medium mb-2">No purchase orders yet</p>
+            <p className="text-gray-400 text-sm">Create your first purchase order to get started.</p>
+          </div>
+        )}
       </div>
     );
   }

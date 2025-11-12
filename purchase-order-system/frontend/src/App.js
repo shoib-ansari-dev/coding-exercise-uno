@@ -7,6 +7,7 @@ import ErrorMessage from './components/ErrorMessage';
 import CreateOrderForm from './components/CreateOrderForm';
 import VirtualizedOrderList from './components/VirtualizedOrderList';
 import Modal from './components/Modal';
+import SearchBar from './components/SearchBar';
 
 // Import custom hook
 import { usePaginatedOrders, API_URL } from './hooks/usePaginatedOrders';
@@ -21,7 +22,9 @@ function App() {
     loadMore,
     refetch,
     loadingDisabled,
-    forceLoadMore
+    forceLoadMore,
+    searchTerm,
+    handleSearch
   } = usePaginatedOrders();
 
   const [showModal, setShowModal] = useState(false);
@@ -54,10 +57,17 @@ function App() {
 
         <ErrorMessage error={error} />
 
-        <div className="mb-6">
+        {/* Search and Actions Bar */}
+        <div className="mb-6 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+          <SearchBar
+            onSearch={handleSearch}
+            placeholder="Search by item name..."
+            className="flex-1 max-w-md"
+          />
+
           <button
             onClick={() => setShowModal(true)}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg transition-colors duration-200 font-medium shadow-lg hover:shadow-xl flex items-center gap-2"
+            className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg transition-colors duration-200 font-medium shadow-lg hover:shadow-xl flex items-center gap-2 whitespace-nowrap"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -65,6 +75,24 @@ function App() {
             New Purchase Order
           </button>
         </div>
+
+        {/* Search Results Info */}
+        {searchTerm && (
+          <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-blue-700">
+                Search results for: <strong>"{searchTerm}"</strong>
+                {totalCount && ` (${totalCount.toLocaleString()} results)`}
+              </span>
+              <button
+                onClick={() => handleSearch('')}
+                className="text-blue-600 hover:text-blue-800 text-sm font-medium"
+              >
+                Clear search
+              </button>
+            </div>
+          </div>
+        )}
 
         <VirtualizedOrderList
           orders={orders}
@@ -75,6 +103,7 @@ function App() {
           forceLoadMore={forceLoadMore}
           loadMore={loadMore}
           onDelete={handleDelete}
+          searchTerm={searchTerm}
         />
 
         <Modal

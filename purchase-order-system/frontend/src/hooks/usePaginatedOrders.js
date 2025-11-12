@@ -15,17 +15,18 @@ export const usePaginatedOrders = () => {
   const [nextCursor, setNextCursor] = useState(null);
   const [totalCount, setTotalCount] = useState(null);
   const [loadingDisabled, setLoadingDisabled] = useState(false); // Prevent excessive loading
+  const [searchTerm, setSearchTerm] = useState(''); // Search functionality
 
   // Cache and performance optimization
   const cacheRef = useRef(new Map()); // Cache for fetched pages
   const isInitialLoadRef = useRef(true);
   const loadingRef = useRef(false);
 
-  const fetchOrders = useCallback(async (cursor = null, isInitialLoad = false) => {
+  const fetchOrders = useCallback(async (cursor = null, isInitialLoad = false, search = '') => {
     if (loadingRef.current && !isInitialLoad) return;
 
-    // Check cache first
-    const cacheKey = `cursor_${cursor || 'first'}`;
+    // Check cache first (include search term in cache key)
+    const cacheKey = `cursor_${cursor || 'first'}_search_${search}`;
     if (cacheRef.current.has(cacheKey) && !isInitialLoad) {
       const cachedData = cacheRef.current.get(cacheKey);
       setOrders(prev => [...prev, ...cachedData.orders]);
@@ -48,10 +49,14 @@ export const usePaginatedOrders = () => {
         params.cursor = cursor;
       }
 
+      if (search) {
+        params.search = search;
+      }
+
       const response = await axios.get(`${API_URL}/api/purchase-orders`, { params });
       const { data, next_cursor, has_next, total_count } = response.data;
 
-      // Cache the response
+      // Cache the response (include search term in cache)
       cacheRef.current.set(cacheKey, {
         orders: data,
         hasNext: has_next,
@@ -99,9 +104,9 @@ export const usePaginatedOrders = () => {
 
   const loadMore = useCallback(() => {
     if (!loading && hasNext && nextCursor && !loadingDisabled && orders.length < MAX_LOADED_ITEMS) {
-      fetchOrders(nextCursor);
+      fetchOrders(nextCursor, false, searchTerm);
     }
-  }, [loading, hasNext, nextCursor, loadingDisabled, orders.length, fetchOrders]);
+  }, [loading, hasNext, nextCursor, loadingDisabled, orders.length, searchTerm, fetchOrders]);
 
   const refetch = useCallback(() => {
     cacheRef.current.clear();
@@ -111,23 +116,36 @@ export const usePaginatedOrders = () => {
     setTotalCount(null);
     setLoadingDisabled(false);
     isInitialLoadRef.current = true;
-    fetchOrders(null, true);
-  }, [fetchOrders]);
+    fetchOrders(null, true, searchTerm);
+  }, [searchTerm, fetchOrders]);
 
   const forceLoadMore = useCallback(() => {
     setLoadingDisabled(false);
     if (nextCursor && hasNext) {
-      fetchOrders(nextCursor);
+      fetchOrders(nextCursor, false, searchTerm);
     }
-  }, [nextCursor, hasNext, fetchOrders]);
+  }, [nextCursor, hasNext, searchTerm, fetchOrders]);
+
+  // Search function with debouncing handled by SearchBar component
+  const handleSearch = useCallback((search) => {
+    setSearchTerm(search);
+    cacheRef.current.clear(); // Clear cache when search changes
+    setOrders([]);
+    setHasNext(true);
+    setNextCursor(null);
+    setTotalCount(null);
+    setLoadingDisabled(false);
+    isInitialLoadRef.current = true;
+    fetchOrders(null, true, search);
+  }, [fetchOrders]);
 
   // Initial load
   useEffect(() => {
     if (isInitialLoadRef.current) {
       isInitialLoadRef.current = false;
-      fetchOrders(null, true);
+      fetchOrders(null, true, searchTerm);
     }
-  }, [fetchOrders]);
+  }, [fetchOrders, searchTerm]);
 
   return {
     orders,
@@ -138,7 +156,9 @@ export const usePaginatedOrders = () => {
     loadMore,
     refetch,
     loadingDisabled,
-    forceLoadMore
+    forceLoadMore,
+    searchTerm,
+    handleSearch
   };
 };
 
