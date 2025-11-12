@@ -56,6 +56,14 @@ function AppContent() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {/* Skip link for keyboard navigation */}
+      <a
+        href="#main-content"
+        className="skip-link focus:outline-none focus:ring-2 focus:ring-blue-500"
+      >
+        Skip to main content
+      </a>
+
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Header totalCount={totalCount} />
 
@@ -98,17 +106,19 @@ function AppContent() {
           </div>
         )}
 
-        <VirtualizedOrderList
-          orders={orders}
-          loading={loading}
-          hasNext={hasNext}
-          loadingDisabled={loadingDisabled}
-          totalCount={totalCount}
-          forceLoadMore={forceLoadMore}
-          loadMore={loadMore}
-          onDelete={handleDelete}
-          searchTerm={searchTerm}
-        />
+        <main id="main-content" role="main" aria-label="Purchase orders list">
+          <VirtualizedOrderList
+            orders={orders}
+            loading={loading}
+            hasNext={hasNext}
+            loadingDisabled={loadingDisabled}
+            totalCount={totalCount}
+            forceLoadMore={forceLoadMore}
+            loadMore={loadMore}
+            onDelete={handleDelete}
+            searchTerm={searchTerm}
+          />
+        </main>
 
         <Modal
           isOpen={showModal}

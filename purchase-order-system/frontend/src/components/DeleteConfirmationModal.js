@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 
 const DeleteConfirmationModal = ({
   isOpen,
@@ -7,6 +7,84 @@ const DeleteConfirmationModal = ({
   order,
   isDeleting = false
 }) => {
+  const modalRef = useRef(null);
+  const cancelButtonRef = useRef(null);
+  const deleteButtonRef = useRef(null);
+  const closeButtonRef = useRef(null);
+
+  // Focus management and keyboard navigation
+  useEffect(() => {
+    if (isOpen) {
+      // Focus the first interactive element (close button) when modal opens
+      const focusTimeout = setTimeout(() => {
+        if (closeButtonRef.current) {
+          closeButtonRef.current.focus();
+        }
+      }, 100);
+
+      // Prevent body scroll when modal is open
+      document.body.style.overflow = 'hidden';
+
+      return () => {
+        clearTimeout(focusTimeout);
+        document.body.style.overflow = 'unset';
+      };
+    }
+  }, [isOpen]);
+
+  // Keyboard event handling
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (!isOpen || isDeleting) return;
+
+      switch (e.key) {
+        case 'Escape':
+          e.preventDefault();
+          handleClose();
+          break;
+        case 'Tab':
+          handleTabNavigation(e);
+          break;
+        case 'Enter':
+          // If focus is on delete button, confirm deletion
+          if (document.activeElement === deleteButtonRef.current) {
+            e.preventDefault();
+            onConfirm();
+          }
+          break;
+        default:
+          break;
+      }
+    };
+
+    const handleTabNavigation = (e) => {
+      const focusableElements = [
+        closeButtonRef.current,
+        cancelButtonRef.current,
+        deleteButtonRef.current
+      ].filter(Boolean);
+
+      const currentIndex = focusableElements.indexOf(document.activeElement);
+
+      if (e.shiftKey) {
+        // Shift + Tab (backwards)
+        e.preventDefault();
+        const prevIndex = currentIndex <= 0 ? focusableElements.length - 1 : currentIndex - 1;
+        focusableElements[prevIndex]?.focus();
+      } else {
+        // Tab (forwards)
+        e.preventDefault();
+        const nextIndex = currentIndex >= focusableElements.length - 1 ? 0 : currentIndex + 1;
+        focusableElements[nextIndex]?.focus();
+      }
+    };
+
+    if (isOpen) {
+      document.addEventListener('keydown', handleKeyDown);
+      return () => document.removeEventListener('keydown', handleKeyDown);
+    }
+  }, [isOpen, isDeleting, onConfirm]);
+
   if (!isOpen || !order) return null;
 
   const formatDate = (dateString) => {
@@ -40,18 +118,34 @@ const DeleteConfirmationModal = ({
     <div
       className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fadeIn"
       onClick={handleBackdropClick}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="delete-modal-title"
+      aria-describedby="delete-modal-description"
     >
-      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full animate-slideUp">
+      <div
+        ref={modalRef}
+        className="bg-white rounded-2xl shadow-2xl max-w-md w-full animate-slideUp"
+        role="document"
+      >
         {/* Header */}
         <div className="px-6 py-4 border-b border-gray-100">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold text-gray-900">Delete Order</h2>
+            <h2
+              id="delete-modal-title"
+              className="text-xl font-semibold text-gray-900"
+            >
+              Delete Order
+            </h2>
             {!isDeleting && (
               <button
+                ref={closeButtonRef}
                 onClick={handleClose}
-                className="text-gray-400 hover:text-gray-600 transition-colors p-1"
+                className="text-gray-400 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors p-1 rounded"
+                aria-label="Close dialog"
+                title="Close dialog (Esc)"
               >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
@@ -62,7 +156,10 @@ const DeleteConfirmationModal = ({
         {/* Order Details */}
         <div className="px-6 py-4">
           <div className="mb-4">
-            <p className="text-gray-600 mb-4">
+            <p
+              id="delete-modal-description"
+              className="text-gray-600 mb-4"
+            >
               Are you sure you want to delete this purchase order? This action cannot be undone.
             </p>
           </div>
@@ -103,16 +200,22 @@ const DeleteConfirmationModal = ({
         {/* Actions */}
         <div className="px-6 py-4 border-t border-gray-100 flex gap-3">
           <button
+            ref={cancelButtonRef}
             onClick={handleClose}
             disabled={isDeleting}
-            className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            aria-label="Cancel deletion"
+            title="Cancel (Esc)"
           >
             Cancel
           </button>
           <button
+            ref={deleteButtonRef}
             onClick={onConfirm}
             disabled={isDeleting}
-            className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+            className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+            aria-label={`Delete order ${order.item_name}`}
+            title="Delete order (Enter)"
           >
             {isDeleting ? (
               <>
