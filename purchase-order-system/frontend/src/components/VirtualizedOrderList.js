@@ -17,18 +17,74 @@ const VirtualizedOrderList = ({
   onDelete,
   searchTerm = ''
 }) => {
-  // Intersection observer for infinite scroll
+  // Refs for preventing multiple API calls
+  const isLoadingMoreRef = React.useRef(false);
+  const lastLoadTimeRef = React.useRef(0);
+
+  // Intersection observer for infinite scroll with proper throttling
   const { ref: loadingRef, inView } = useInView({
     threshold: 0.1,
-    rootMargin: '100px'
+    rootMargin: '200px', // Trigger earlier to improve UX
+    triggerOnce: false
   });
 
-  // Load more when loading indicator comes into view (with performance limits)
-  React.useEffect(() => {
-    if (inView && hasNext && !loading && !loadingDisabled && orders.length < MAX_LOADED_ITEMS) {
-      loadMore();
+  // Throttled load more function to prevent rapid API calls
+  const throttledLoadMore = React.useCallback(() => {
+    const now = Date.now();
+    const timeSinceLastLoad = now - lastLoadTimeRef.current;
+
+    // Prevent calls within 300ms of each other (reduced from 500ms)
+    if (timeSinceLastLoad < 300 && lastLoadTimeRef.current > 0) {
+      console.log('⏱️ Throttling load more call - too soon:', timeSinceLastLoad + 'ms');
+      return;
     }
-  }, [inView, hasNext, loading, loadingDisabled, orders.length, loadMore]);
+
+    // Prevent duplicate calls but with timeout safety
+    if (isLoadingMoreRef.current) {
+      console.log('⚠️ Load more already in progress');
+      return;
+    }
+
+    // Check all conditions before making API call
+    if (!hasNext) {
+      console.log('❌ No more data available');
+      return;
+    }
+
+    if (loading) {
+      console.log('❌ Still loading previous request');
+      return;
+    }
+
+    if (loadingDisabled) {
+      console.log('❌ Loading disabled');
+      return;
+    }
+
+    if (orders.length >= MAX_LOADED_ITEMS) {
+      console.log('❌ Max items reached');
+      return;
+    }
+
+    console.log('✅ Triggering load more from scroll - conditions met');
+    isLoadingMoreRef.current = true;
+    lastLoadTimeRef.current = now;
+
+    loadMore();
+
+    // Reset flag after loading completes (reduced timeout and add safety)
+    setTimeout(() => {
+      isLoadingMoreRef.current = false;
+      console.log('🔓 Load more flag reset');
+    }, 500);
+  }, [hasNext, loading, loadingDisabled, orders.length, loadMore]);
+
+  // Load more when loading indicator comes into view - with proper throttling
+  React.useEffect(() => {
+    if (inView) {
+      throttledLoadMore();
+    }
+  }, [inView, throttledLoadMore]);
 
   // Memoized data for virtualized list
   const listData = React.useMemo(() => ({
